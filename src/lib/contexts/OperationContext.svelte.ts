@@ -1,14 +1,14 @@
-import { createContext } from "svelte";
-import { evaluateNode } from "$lib/resolution/resolveObject.js";
+import { createContext } from 'svelte';
+import { evaluateNode } from '$lib/resolution/resolveObject.js';
 
-import type { ResolvedSchema, OperationT, UnresolvedSchema } from "../../types/index.ts";
-import type { Registry } from "$lib/resolution/Registry.js";
-import type { ParameterObject, ReferenceObject } from "../../types/oas.ts";
+import type { ResolvedSchema, OperationT, UnresolvedSchema } from '$lib/types/index.js';
+import type { Registry } from '$lib/resolution/Registry.js';
+import type { ParameterObject, ReferenceObject } from '$lib/types/oas.js';
 
 export class OperationContext {
   #getOperation: () => OperationT;
   #registry: Registry;
-  isOpen = $state(false);
+  isOpen = $state(false); //TODO: somehow make this bindable from outside of OperationRoot.svelte
   activeTab = $state('');
 
   request = $state({
@@ -18,8 +18,8 @@ export class OperationContext {
       query: {},
       header: {},
       cookie: {},
-      querystring: {}
-    } as Record<'path' | 'query' | 'header' | 'cookie' | 'querystring', Record<string, string>>
+      querystring: {},
+    } as Record<'path' | 'query' | 'header' | 'cookie' | 'querystring', Record<string, string>>,
   });
 
   get operation() { return this.#getOperation() }
@@ -49,7 +49,7 @@ export class OperationContext {
    */
   paramsEvaluationOptions = $state({
     follow: true,
-    maxFollow: 5
+    maxFollow: 5,
   })
   #initializeDefaultParams(baseUri: string) {
     const data = this.data;
@@ -60,7 +60,7 @@ export class OperationContext {
         this.#registry,
         rawParam,
         baseUri,
-        this.paramsEvaluationOptions
+        this.paramsEvaluationOptions,
       );
 
       if (!paramResolved.ok) continue; // TODO: dont silently ignore
@@ -104,7 +104,7 @@ export class OperationContext {
 
   execute = (event?: SubmitEvent) => {
     if (event) event.preventDefault();
-    console.log("Exécution de la requête avec :", this.request);
+    console.log('Exécution de la requête avec :', this.request);
   }
 }
 

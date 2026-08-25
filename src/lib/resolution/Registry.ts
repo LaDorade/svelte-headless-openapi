@@ -1,4 +1,4 @@
-import type { OpenAPIObject } from "../../types/oas.ts";
+import type { OpenAPIObject } from '$lib/types/oas.js';
 
 export type RegistryState =
   | { status: 'ready'; spec: OpenAPIObject }
@@ -39,7 +39,7 @@ export class Registry {
     } catch (e) {
       this.state = {
         status: 'error',
-        error: e instanceof Error ? e : String(e)
+        error: e instanceof Error ? e : String(e),
       }
     }
     return this.state;
@@ -50,7 +50,7 @@ export class Registry {
     if (typeof objOrUrl === 'string') {
       const res = await fetch(objOrUrl, {method: 'get'})
       if (!res.ok) {
-        throw new Error("Unabled to fetch res", {cause: res})
+        throw new Error('Unabled to fetch res', {cause: res})
       }
       spec = await res.json();
     } else {
@@ -69,13 +69,14 @@ export class Registry {
       return;
     }
 
-    if ("$ref" in node && typeof node.$ref === 'string') {
+    if ('$ref' in node && typeof node.$ref === 'string') {
       const ref = node.$ref;
       if (ref.startsWith('#')) return;
 
       const newUri = new URL(ref, currentBaseUri).href;
 
       if (this.#cache.has(newUri)) return;
+      //eslint-disable-next-line @typescript-eslint/no-explicit-any
       this.#cache.set(newUri, { status: 'loading' } as any);
 
       const result = await this.fetchRef(newUri);
@@ -98,7 +99,7 @@ export class Registry {
     console.error('TODO: Missing implementation of fetchRef. Uri:', uri);
     return {
       ok: false,
-      reason: 'Not implemented'
+      reason: 'Not implemented',
     }
   }
 
@@ -123,6 +124,7 @@ export class Registry {
     const path = rawPath.split('/');
 
     const name = path[path.length - 1];
+    //eslint-disable-next-line @typescript-eslint/no-explicit-any
     let current: any = entry.data;
 
     for (const seg of path) {

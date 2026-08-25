@@ -1,11 +1,11 @@
 <script lang="ts">
-  import { Registry, type RegistryState } from './resolution/Registry.js';
-  import { setBaseUriContext, setRegistryContext } from './contexts/registry.svelte.ts';
-  import { evaluateNode } from './resolution/resolveObject.ts';
+  import { Registry, type RegistryState} from './resolution/Registry.js';
+  import { setBaseUriContext, setRegistryContext } from './contexts/registry.svelte.js';
+  import { evaluateNode } from './resolution/resolveObject.js';
 
   import type { Snippet } from 'svelte';
-  import type { ReferenceObject, OpenAPIObject, OperationObject, PathItemObject } from '../types/oas.ts';
-  import type { OperationT } from '../types/index.ts';
+  import type { ReferenceObject, OpenAPIObject, OperationObject, PathItemObject } from '$lib/types/oas.js';
+  import type { OperationT } from '$lib/types/index.ts';
 
   interface Props {
     spec: string | object; // TODO: support urls
@@ -24,7 +24,7 @@
     baseUri = 'urn:root',
     children,
     loading,
-    error
+    error,
   }: Props = $props();
 
 
@@ -40,10 +40,14 @@
       .then((res) => (registryState = res));
   });
 
+  let paths = $derived(registryState.status === 'ready' ? Object.entries(registryState.spec.paths ?? {}) : []);
+  //TODO: give failed operations & reason
+  let operations = $derived(paths.flatMap(([path, pathItem]) => getOperations(path, pathItem).operations));
+
   const methods = ['get', 'put', 'post', 'delete', 'options', 'head', 'patch', 'trace', 'query']
   function getOperations(
     path: string,
-    pathItem: PathItemObject
+    pathItem: PathItemObject,
   ): {operations: OperationT[]; failedOperations: OperationT[]} {
     const finalOps: OperationT[] = [];
     const failedOps: OperationT[] = [];
@@ -59,19 +63,18 @@
         finalOps.push({
           path,
           method,
-          operationData: resolvedOperation.obj
+          operationData: resolvedOperation.obj,
         })
       } else {
         failedOps.push({
           path,
           method,
-          operationData: resolvedOperation.obj
+          operationData: resolvedOperation.obj,
         })
       }
-
+    }
     return {operations: finalOps, failedOperations: failedOps};
   }
-
 </script>
 
 {#if registryState.status === 'loading'}
@@ -79,22 +82,17 @@
     {@render loading()}
   {:else}
     <div style="font-family: monospace; color: gray;">
-      [OpenApiRoot] Résolution de la spécification en cours...
+      [OpenApiRoot] Resolving...
     </div>
   {/if}
-
 {:else if registryState.status === 'error'}
   {#if error}
     {@render error(registryState.error)}
   {:else}
     <div style="font-family: monospace; color: red;">
-      [OpenApiRoot] Échec de la résolution : {registryState.error}
+      [OpenApiRoot] Error: {registryState.error}
     </div>
   {/if}
-
 {:else}
-  {const paths = Object.entries(registryState.spec.paths ?? {})}
-  <!-- TODO, give failed operations & reason -->
-  {const operations = paths.flatMap(([path, pathItem]) => getOperations(path, pathItem).operations)}
   {@render children({operations, spec: registryState.spec})}
 {/if}

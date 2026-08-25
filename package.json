@@ -1,5 +1,5 @@
 {
-	"name": "swag-lib",
+	"name": "svelte-headless-openapi",
 	"version": "0.0.1",
 	"scripts": {
 		"dev": "vite dev",
@@ -9,7 +9,8 @@
 		"prepack": "svelte-kit sync && svelte-package && publint",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
-		"lint": "eslint ."
+		"lint": "eslint . && tsc --noEmit",
+		"lint:fix": "eslint . --fix"
 	},
 	"files": [
 		"dist",

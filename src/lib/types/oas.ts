@@ -1,4 +1,4 @@
-import type { Schema } from "./index.ts";
+import type { Schema } from './index.js';
 
 export interface OpenAPIObject {
     openapi: string;
@@ -151,10 +151,10 @@ export interface TagObject {
     kind?: string;
 }
 export interface SecuritySchemeObject {
-    type: "http" | "mutualTLS" | "oauth2" | "openIdConnect";
+    type: 'http' | 'mutualTLS' | 'oauth2' | 'openIdConnect';
     description?: string;
     name: string;
-    in: "query" | "header" | "cookie";
+    in: 'query' | 'header' | 'cookie';
     scheme?: string; // required & only for "http" type
     bearerFormat?: string; // only for "http" type
     flows?: OAuthFlowsObject; // required & only for "oauth" type

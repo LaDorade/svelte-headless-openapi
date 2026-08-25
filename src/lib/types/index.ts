@@ -1,4 +1,4 @@
-import type { OperationObject } from "./oas.ts";
+import type { OperationObject } from './oas.js';
 
 export interface UnresolvedSchema {
     description?: string;
@@ -33,15 +33,15 @@ export type ResolvedSchema = UnresolvedSchema & {$ref?: never}
 export type Schema = UnresolvedSchema;
 
 export const allowedOpenAPITypes = [
-    'string', 'number', 'integer',
-    'boolean', 'object', 'array'
+  'string', 'number', 'integer',
+  'boolean', 'object', 'array',
 ] as const;
 
 export type AllowedOpenAPITypes = typeof allowedOpenAPITypes[number];
 
 export type DeductedType =
     | AllowedOpenAPITypes
-    | "allOf"
-    | "anyOf"
-    | "oneOf"
-    | "invalid"
+    | 'allOf'
+    | 'anyOf'
+    | 'oneOf'
+    | 'invalid'

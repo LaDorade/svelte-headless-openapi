@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { OperationT } from "../types/index.ts";
+  import type { OperationT } from '../types/index.ts';
 
   const operation: OperationT = $state({
     path: '/snoup',
@@ -7,19 +7,19 @@
     operationData: {
       parameters: [{
         name: 'snoup',
-        in: 'query'
+        in: 'query',
       }],
       requestBody: {
         content: {
           'application/json': {
             schema: {
-              type: 'string'
-            }
-          }
-        }
+              type: 'string',
+            },
+          },
+        },
       },
       responses: {},
-    }
+    },
   });
 
   let {method, path} = $derived(operation);

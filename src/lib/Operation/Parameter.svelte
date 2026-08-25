@@ -1,12 +1,12 @@
 <script lang="ts">
-  import { getOperationContext } from "$lib/contexts/OperationContext.svelte.js";
-  import { getBaseUriContext, getRegistryContext } from "$lib/contexts/registry.svelte.js";
-  import { setFieldValueContext } from "$lib/contexts/FieldContext.svelte.js";
-  import { evaluateNode, type ResolutionResult } from "$lib/resolution/resolveObject.js";
+  import { getOperationContext } from '$lib/contexts/OperationContext.svelte.js';
+  import { getBaseUriContext, getRegistryContext } from '$lib/contexts/registry.svelte.js';
+  import { setFieldValueContext } from '$lib/contexts/FieldContext.svelte.js';
+  import { evaluateNode, type ResolutionResult } from '$lib/resolution/resolveObject.js';
 
-  import type { Snippet } from "svelte";
-  import type { ExampleObject, ParameterObject } from "../../types/oas.ts";
-  import type { ResolvedSchema, UnresolvedSchema } from "../../types/index.ts";
+  import type { Snippet } from 'svelte';
+  import type { ExampleObject, ParameterObject } from '$lib/types/oas.js';
+  import type { ResolvedSchema, UnresolvedSchema } from '$lib/types/index.js';
 
 
   interface Props {
@@ -20,7 +20,7 @@
   }
   let {
     parameter,
-    children
+    children,
   }: Props = $props()
 
   const operation = getOperationContext();

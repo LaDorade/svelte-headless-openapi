@@ -1,13 +1,13 @@
-import type { ResolvedSchema, UnresolvedSchema } from "../../types/index.ts";
+import type { ResolvedSchema, UnresolvedSchema } from '$lib/types/index.js';
 import type {
   HeaderObject,
   MediaTypeObject,
   ParameterObject,
   ReferenceObject,
   RequestBodyObject,
-  ResponseObject
-} from "../../types/oas.js"
-import type { Registry } from "./Registry.ts";
+  ResponseObject,
+} from '$lib/types/oas.js'
+import type { Registry } from './Registry.ts';
 
 export const resolutionType = [
   'inline',
@@ -66,18 +66,18 @@ export function evaluateNode<
   currentBaseUri: string,
   options: EvaluationOption = {
     follow: true,
-    maxFollow: 1
-  }
+    maxFollow: 1,
+  },
 ): ResolutionResult<Concrete, Ref> {
   const path  = [node];
   const origin = node;
-  if (!("$ref" in node) || !node.$ref) {
+  if (!('$ref' in node) || !node.$ref) {
     return {
       origin: origin as Concrete,
       status: 'inline',
       obj: node as Concrete,
       path: path,
-      ok: true
+      ok: true,
     }
   }
   // after that, we are SURE that obj is a ref
@@ -111,7 +111,7 @@ export function evaluateNode<
       obj: node,
       path,
       ok: false,
-      name: resolvedRef?.name
+      name: resolvedRef?.name,
     }
   }
 
@@ -132,7 +132,7 @@ export function evaluateNode<
       origin: origin as Ref,
       path: [...path, ...resolved.path],
       name: resolvedRef.name,
-      ref: resolvedRef.ref
+      ref: resolvedRef.ref,
     }
   } else {
     path.push(resolved.obj)
@@ -140,7 +140,7 @@ export function evaluateNode<
       ...resolved,
       origin: origin as Ref,
       path: [...path, ...resolved.path],
-      name: resolved.name ?? resolvedRef.name
+      name: resolved.name ?? resolvedRef.name,
     }
   }
 }
