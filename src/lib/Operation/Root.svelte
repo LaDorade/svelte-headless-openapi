@@ -1,43 +1,71 @@
 <script lang="ts">
   import { OperationContext, setOperationContext } from '../contexts/OperationContext.svelte.js';
-  import { getBaseUriContext, getRegistryContext } from '$lib/contexts/registry.svelte.js';
+  import { getBaseUriContext } from '$lib/contexts/baseUriContext.svelte.js';
   import { evaluateNode } from '$lib/resolution/resolveObject.js';
+  import { getSpecContext } from '$lib/core/specStore.svelte.js';
+
   import type { Snippet } from 'svelte';
-  import type { OperationT } from '$lib/types/index.js';
-  import type { ParameterObject } from '$lib/types/oas.js';
+  import type { ParameterObject, ReferenceObject, RequestBodyObject, ResponseObject } from '$lib/types/oas.js';
+  import type { OperationTResolved, ParameterResolution, RequestBodyResolution, ResponseResolution } from '$lib/types/operations.js';
+
 
   interface Props {
-    operation: OperationT;
+    operation: OperationTResolved;
     children: Snippet<[{
+      open: OperationContext['isOpen'];
       request: OperationContext['request'];
+      resolvedParameters: ParameterResolution[];
+      resolvedRequestBody: RequestBodyResolution | null;
+      resolvedResponses: ResponseResolution[];
       execute: OperationContext['execute'];
-      parameters: ParameterObject[];
-    // requestBody
-    // responses
+      toggleOpen: OperationContext['toggleOpen'];
     }]>;
   }
 
   let { operation, children }: Props = $props();
 
 
-  const registry = getRegistryContext();
+  const specStore = getSpecContext();
   const baseUri = getBaseUriContext();
 
-  const ctx = setOperationContext(new OperationContext(() => operation, registry, baseUri.baseUri));
+  const ctx = setOperationContext(new OperationContext(() => operation, specStore.registry, baseUri.getBaseUri()));
 
-  let parameters = $derived(operation.operationData.parameters?.reduce((acc, param) => {
-    const paramResolution = evaluateNode<ParameterObject>(registry, param, baseUri.baseUri);
-    if (paramResolution.ok) {
-      acc.push(paramResolution.obj)
-    } else {
-      console.warn('Failed resolution of', paramResolution.name ?? paramResolution.obj)
-    }
-    return acc;
-  }, [] as ParameterObject[]) ?? []);
+  let {parameters, requestBody, responses} = $derived(operation.opData.obj);
+
+  let resolvedParameters: ParameterResolution[] = $derived((parameters ?? [])
+    ?.map((param) => (
+      evaluateNode<ParameterObject, ReferenceObject>(
+        specStore.registry,
+        param,
+        baseUri.getBaseUri(),
+      ))));
+
+  let resolvedRequestBody: RequestBodyResolution | null = $derived(
+    requestBody
+      ? evaluateNode<RequestBodyObject, ReferenceObject>(
+        specStore.registry,
+        requestBody,
+        baseUri.getBaseUri(),
+      )
+      : null);
+
+  let resolvedResponses: ResponseResolution[] = $derived(Object.entries(responses ?? {})
+    ?.map(([code, resp]) => ({
+      ...evaluateNode<ResponseObject, ReferenceObject>(
+        specStore.registry,
+        resp,
+        baseUri.getBaseUri(),
+      ),
+      code,
+    })));
 </script>
 
 {@render children({
-  request: ctx.request,
+  get open() {return ctx.isOpen},
+  get request() {return ctx.request},
+  get resolvedParameters() {return resolvedParameters},
+  get resolvedRequestBody() {return resolvedRequestBody},
+  get resolvedResponses() {return resolvedResponses},
   execute: ctx.execute,
-  parameters,
+  toggleOpen: ctx.toggleOpen,
 })}

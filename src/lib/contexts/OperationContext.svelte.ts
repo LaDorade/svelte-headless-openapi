@@ -1,18 +1,21 @@
 import { createContext } from 'svelte';
 import { evaluateNode } from '$lib/resolution/resolveObject.js';
 
-import type { ResolvedSchema, OperationT, UnresolvedSchema } from '$lib/types/index.js';
+import type { ResolvedSchema, UnresolvedSchema, OperationTResolved } from '$lib/types/index.js';
 import type { Registry } from '$lib/resolution/Registry.js';
 import type { ParameterObject, ReferenceObject } from '$lib/types/oas.js';
 
 export class OperationContext {
-  #getOperation: () => OperationT;
+  #getOperation: () => OperationTResolved;
   #registry: Registry;
   isOpen = $state(false); //TODO: somehow make this bindable from outside of OperationRoot.svelte
   activeTab = $state('');
 
   request = $state({
-    bodyValue: '',
+    body: {
+      value: '',
+      mediaType: '',
+    },
     params: {
       path: {},
       query: {},
@@ -25,7 +28,7 @@ export class OperationContext {
   get operation() { return this.#getOperation() }
   tabs = $derived.by(() => {
     const t = [];
-    const data = this.operation.operationData;
+    const data = this.operation.opData.obj;
     if (data.parameters?.length) t.push({ label: 'Parameters', id: 'parameters' });
     if (data.requestBody) t.push({ label: 'Request Body', id: 'requestBody' });
     if (data.responses) t.push({ label: 'Responses', id: 'responses' });
@@ -33,9 +36,9 @@ export class OperationContext {
   })
   method = $derived(this.operation.method)
   path = $derived(this.operation.path)
-  data = $derived(this.operation.operationData)
+  opData = $derived(this.operation.opData)
 
-  constructor(operation: () => OperationT, registry: Registry, baseUri: string) {
+  constructor(operation: () => OperationTResolved, registry: Registry, baseUri: string) {
     this.#getOperation = operation;
     this.#registry = registry;
     this.activeTab = this.tabs[0]?.id ?? '';
@@ -52,7 +55,7 @@ export class OperationContext {
     maxFollow: 5,
   })
   #initializeDefaultParams(baseUri: string) {
-    const data = this.data;
+    const data = this.opData.obj;
     if (!data.parameters || !Array.isArray(data.parameters)) return;
 
     for (const rawParam of data.parameters) {

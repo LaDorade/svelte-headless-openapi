@@ -1,4 +1,3 @@
-import type { OperationObject } from './oas.js';
 
 export interface UnresolvedSchema {
     description?: string;
@@ -23,12 +22,6 @@ export interface UnresolvedSchema {
     $ref?: string;
 }
 
-export interface OperationT {
-    path: string,
-    method: string,
-    operationData: OperationObject;
-};
-
 export type ResolvedSchema = UnresolvedSchema & {$ref?: never}
 export type Schema = UnresolvedSchema;
 
@@ -45,3 +38,5 @@ export type DeductedType =
     | 'anyOf'
     | 'oneOf'
     | 'invalid'
+
+export * from './operations.js';
