@@ -40,3 +40,4 @@ export type DeductedType =
     | 'invalid'
 
 export * from './operations.js';
+export * from './oas.js';

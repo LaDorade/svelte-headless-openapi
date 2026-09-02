@@ -57,7 +57,7 @@ interface EvaluationOption {
 * This will NOT resolve inner `$ref`s (like in 'items' or 'properties')
 * Inline objects (a.k.a. without `$ref`) are returned instantly with metadata
 */
-export function evaluateNode<
+export function evaluateNodeCore<
   Concrete extends ConcretTypes,
   Ref extends ReferenceTypes = ReferenceTypes
 >(
@@ -116,7 +116,7 @@ export function evaluateNode<
   }
 
   // TODO: cycle detection instead of depth - 1
-  const resolved = evaluateNode<Concrete, Ref>(
+  const resolved = evaluateNodeCore<Concrete, Ref>(
     registry,
     resolvedRef.obj as Concrete,
     absoluteUri,
