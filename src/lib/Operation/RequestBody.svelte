@@ -2,9 +2,10 @@
   import { setMediaTypeContext } from '$lib/contexts/mediaTypeContext.svelte.js';
   import { getOperationContext } from '$lib/contexts/OperationContext.svelte.js';
   import { getSpecContext } from '$lib/contexts/SpecContext.svelte.js';
+  import { resolveMediaTypes } from '$lib/resolution/resolveMediaTypes.js';
 
   import type { Snippet } from 'svelte';
-  import type { MediaTypeObject, ReferenceObject, RequestBodyObject } from '$lib/types/oas.js';
+  import type { RequestBodyObject } from '$lib/types/oas.js';
   import type { MediaTypeResolution } from '$lib/types/index.js';
 
 
@@ -30,11 +31,8 @@
   const operation = getOperationContext();
 
 
-  let mediaTypeResolutions: MediaTypeResolution[] = $derived(Object.entries(content ?? {})
-    .map(([mediaTypeName, mediaType]) => ({
-      ...specContext.evaluateNode<MediaTypeObject, ReferenceObject>(mediaType, {}),
-      contentType: mediaTypeName,
-    })))
+  let mediaTypeResolutions: MediaTypeResolution[] = $derived(
+    resolveMediaTypes(specContext.registry, content, specContext.baseUri));
 
 
   const getValue = () => operation.request.body.value ?? '';
