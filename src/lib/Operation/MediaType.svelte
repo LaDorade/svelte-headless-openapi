@@ -1,9 +1,6 @@
 <script lang="ts">
-  import { evaluateNode } from '$lib/resolution/resolveObject.js';
-  // import { getOperationContext } from '$lib/contexts/OperationContext.svelte.js';
-  import { getSpecContext } from '$lib/core/specStore.svelte.js';
-  import { getBaseUriContext } from '$lib/contexts/baseUriContext.svelte.js';
-  import { getFieldValueContext, setFieldValueContext } from '$lib/contexts/FieldContext.svelte.js';
+  import { getSpecContext } from '$lib/contexts/SpecContext.svelte.js';
+  import { getMediaTypeContext, setMediaTypeContext } from '$lib/contexts/mediaTypeContext.svelte.js';
 
   import type { Snippet } from 'svelte';
   import type { ExampleObject, MediaTypeObject, ReferenceObject } from '$lib/types/oas.js';
@@ -11,18 +8,18 @@
 
 
   interface Props {
-    name: string;
+    contentType: string;
     mediaType: MediaTypeObject;
     children: Snippet<[{
       getValue: () => string;
       setValue: (v: string) => void;
-      resolvedExamples: ExampleResolution[];
-      resolvedSchema: SchemaResolution | null;
+      exampleResolutions: ExampleResolution[];
+      schemaResolution: SchemaResolution | null;
     }]>
   }
 
   let {
-    name,
+    contentType,
     mediaType,
     children,
   }: Props = $props()
@@ -32,26 +29,22 @@
     examples,
   } = $derived(mediaType);
 
-  const specStore = getSpecContext()
-  const baseUri = getBaseUriContext()
-  // const operation = getOperationContext();
+  const specContext = getSpecContext()
 
-  const parentCtx = getFieldValueContext();
+  const parentCtx = getMediaTypeContext();
   const getValue = parentCtx.getValue;
   const setValue = (v: string) => {
-    parentCtx.setActiveMediaType?.(name); // TODO: setting/props activated
+    parentCtx.setActiveContentType?.(contentType); // TODO: setting/props activated
     parentCtx.setValue(v);
   };
-  setFieldValueContext({ getValue, setValue })
+  setMediaTypeContext({ getValue, setValue })
 
 
-  let resolvedSchema = $derived(schema
-    ? evaluateNode<ResolvedSchema, UnresolvedSchema>(specStore.registry, schema, baseUri.getBaseUri())
-    : null);
+  let schemaResolution = $derived(specContext.evaluateNode<ResolvedSchema, UnresolvedSchema>(schema));
 
-  let resolvedExamples: ExampleResolution[] = $derived(Object.entries(examples ?? {})
+  let exampleResolutions: ExampleResolution[] = $derived(Object.entries(examples ?? {})
     .map(([exampleName, example]) => ({
-      ...evaluateNode<ExampleObject, ReferenceObject>(specStore.registry, example, baseUri.getBaseUri()),
+      ...specContext.evaluateNode<ExampleObject, ReferenceObject>(example),
       exampleName,
     })))
 
@@ -60,6 +53,6 @@
 {@render children({
   getValue,
   setValue,
-  get resolvedExamples() {return resolvedExamples},
-  get resolvedSchema() {return resolvedSchema},
+  get exampleResolutions() {return exampleResolutions},
+  get schemaResolution() {return schemaResolution},
 })}
