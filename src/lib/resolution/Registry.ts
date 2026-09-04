@@ -16,8 +16,8 @@ export type ResolvedRef =
         name?: string;
     }
 
-export type Result =
-  | { ok: true,  data: unknown }
+export type Result<T = unknown> =
+  | { ok: true,  data: T }
   | { ok: false, reason: string }
 
 export class Registry {
@@ -29,12 +29,16 @@ export class Registry {
 
     try {
       const spec = await this.#getSpec(objOrUrl);
+      const validatedSpec = await this.#validate(spec);
+      if (!validatedSpec) {
+        throw new Error('Invalid spec');
+      }
 
       this.#cache.set(baseUri, { status: 'success', data: spec });
       await this.#traverse(spec, baseUri);
       this.state = {
         status: 'ready',
-        spec: spec as OpenAPIObject, // fixme: need validation
+        spec: validatedSpec,
       }
     } catch (e) {
       this.state = {
@@ -45,20 +49,35 @@ export class Registry {
     return this.state;
   }
 
+  /**
+   * Get & set the spec object, from url or object
+   */
   async #getSpec(objOrUrl: object | string): Promise<object> {
-    let spec: object;
     if (typeof objOrUrl === 'string') {
       const res = await fetch(objOrUrl, {method: 'get'})
+
       if (!res.ok) {
         throw new Error('Unabled to fetch res', {cause: res})
       }
-      spec = await res.json();
-    } else {
-      spec = objOrUrl;
+      return await res.json();
     }
-    return spec;
+
+    return objOrUrl;
   }
 
+  /**
+   * @todo validate spec, returns spec or a report
+   */
+  async #validate(spec: object): Promise<OpenAPIObject | null> {
+    // TODO
+    return spec as any;
+  }
+
+  /**
+   * Traverse an unknown object, recursively fetching & caching other
+   * referenced documents
+   * @todo make a report
+   */
   async #traverse(node: unknown, currentBaseUri: string): Promise<void> {
     if (!node || typeof node !== 'object') return;
 
@@ -95,6 +114,10 @@ export class Registry {
     }
   }
 
+  /**
+   * @todo Fetch a referenced document
+   * Merge with #getSpec ?
+   */
   async fetchRef(uri: string): Promise<Result> {
     console.error('TODO: Missing implementation of fetchRef. Uri:', uri);
     return {
@@ -103,6 +126,10 @@ export class Registry {
     }
   }
 
+  /**
+   * Get the referenced object, a cast is mandatory to use
+   * (you must know what you want)
+   */
   get(uri: string): ResolvedRef {
     const [root, pointer] = uri.split('#', 2);
     const entry = this.#cache.get(root);

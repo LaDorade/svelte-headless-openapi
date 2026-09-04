@@ -35,28 +35,26 @@ export type ReferenceTypes =
 export type ResolutionResult<
   Concrete extends ConcretTypes,
   Ref extends ReferenceTypes = ReferenceTypes
-> =
-|({ status: 'inline';     obj: Concrete, ok: true,  origin: Concrete }
-  | { status: 'resolved';   obj: Concrete, ok: true,  origin: Ref, ref: string }
-  | { status: 'maxDepth';   obj: Ref,      ok: false, origin: Ref }
-  | { status: 'unresolved'; obj: Ref,      ok: false, origin: Ref, error: string }
-  | { status: 'circular';   obj: Ref,      ok: false, origin: Ref }
-  | { status: 'skipped';    obj: Ref,      ok: false, origin: Ref })
-& {
-  path: (Concrete | Ref)[];
-  name?: string;
-}
+> = { name?: string; } & (
+| { status: 'inline';     obj: Concrete, ok: true,  origin: Concrete }
+| { status: 'resolved';   obj: Concrete, ok: true,  origin: Ref, ref: string }
+| { status: 'maxDepth';   obj: Ref,      ok: false, origin: Ref }
+| { status: 'unresolved'; obj: Ref,      ok: false, origin: Ref, error: string }
+| { status: 'circular';   obj: Ref,      ok: false, origin: Ref }
+| { status: 'skipped';    obj: Ref,      ok: false, origin: Ref }
+)
 
 interface EvaluationOption {
-  follow: boolean;
-  maxFollow: number;
+  follow?: boolean;
+  maxFollow?: number | 'untilCircular';
 }
 
+
 /**
-* Evaluate a note (openAPI Object), following `$ref` if present
-* This will NOT resolve inner `$ref`s (like in 'items' or 'properties')
-* Inline objects (a.k.a. without `$ref`) are returned instantly with metadata
-*/
+ * Evaluate a note (openAPI Object), following `$ref` if present
+ * This will NOT resolve inner `$ref`s (like in 'items' or 'properties')
+ * Inline objects (a.k.a. without `$ref`) are returned instantly with metadata
+ */
 export function evaluateNodeCore<
   Concrete extends ConcretTypes,
   Ref extends ReferenceTypes = ReferenceTypes
@@ -64,83 +62,115 @@ export function evaluateNodeCore<
   registry: Registry,
   node: Concrete | Ref,
   currentBaseUri: string,
-  options: EvaluationOption = {
-    follow: true,
-    maxFollow: 1,
-  },
+  options?: EvaluationOption,
 ): ResolutionResult<Concrete, Ref> {
-  const path  = [node];
-  const origin = node;
+  const opt = {
+    follow: options?.follow ?? true,
+    maxFollow: options?.maxFollow ?? 1,
+  };
+
+  return goEvaluateNodeCore<Concrete, Ref>(registry, node, currentBaseUri, opt, {
+    seenRefs: new Set(),
+  });
+}
+
+function goEvaluateNodeCore<
+  Concrete extends ConcretTypes,
+  Ref extends ReferenceTypes = ReferenceTypes
+>(
+  registry: Registry,
+  node: Concrete | Ref,
+  currentBaseUri: string,
+  options: Required<EvaluationOption>,
+  context: { seenRefs: Set<string> },
+): ResolutionResult<Concrete, Ref> {
+  // inline objects
   if (!('$ref' in node) || !node.$ref) {
     return {
-      origin: origin as Concrete,
+      ok: true,
       status: 'inline',
       obj: node as Concrete,
-      path: path,
-      ok: true,
+      origin: node as Concrete,
     }
   }
-  // after that, we are SURE that obj is a ref
 
-  // TODO if user don't want to follow ref
-  // if (!options.resolve) {
-  //     return {
-  //         resolutionType: 'skipped',
-  //     }
-  // }
+  /* after that, we are SURE that obj is a ref */
 
+  if (!options.follow) {
+    return {
+      ok: false,
+      status: 'skipped',
+      origin: node,
+      obj: node,
+    }
+  }
+
+  const origin = node;
   const absoluteUri = new URL(node.$ref, currentBaseUri).href;
   const resolvedRef = registry.get(absoluteUri);
 
-  if (!resolvedRef.ok) { // resolveRef failed
+  if (!resolvedRef.ok) {
     return {
-      status: 'unresolved',
-      origin: origin as Ref,
-      obj: node,
-      path,
       ok: false,
+      status: 'unresolved',
+      obj: node,
+      origin: origin as Ref,
       error: resolvedRef.error,
-      name: resolvedRef?.name,
+      name: resolvedRef.name,
     }
   }
 
-  if (!options.follow || options.maxFollow <= 0) {
+  if (options.maxFollow === 'untilCircular' && context.seenRefs.has(absoluteUri)) {
+    return {
+      ok: false,
+      status: 'circular',
+      obj: node,
+      origin: origin as Ref,
+      name: resolvedRef.name,
+    }
+  } else {
+    context.seenRefs.add(absoluteUri);
+  }
+
+
+  if (typeof options.maxFollow === 'number' && options.maxFollow <= 0) {
     return {
       status: 'maxDepth',
       origin: origin as Ref,
       obj: node,
-      path,
       ok: false,
-      name: resolvedRef?.name,
+      name: resolvedRef.name,
     }
   }
 
-  // TODO: cycle detection instead of depth - 1
-  const resolved = evaluateNodeCore<Concrete, Ref>(
+  const resolved = goEvaluateNodeCore<Concrete, Ref>(
     registry,
-    resolvedRef.obj as Concrete,
+    resolvedRef.obj as Concrete | Ref,
     absoluteUri,
     {
-      follow: options.follow,
-      maxFollow: options.maxFollow - 1,
+      follow: true,
+      maxFollow: typeof options.maxFollow === 'number'
+        ? options.maxFollow - 1
+        : 'untilCircular',
     },
+    context,
   );
-  if (resolved.status === 'inline') { // resolveRef resolved & it was the end
+
+  // found leaf
+  if (resolved.status === 'inline') {
     return {
-      ...resolved,
+      ok: true,
       status: 'resolved',
+      obj: resolved.obj,
       origin: origin as Ref,
-      path: [...path, ...resolved.path],
       name: resolvedRef.name,
       ref: resolvedRef.ref,
     }
-  } else {
-    path.push(resolved.obj)
-    return {
-      ...resolved,
-      origin: origin as Ref,
-      path: [...path, ...resolved.path],
-      name: resolved.name ?? resolvedRef.name,
-    }
+  }
+
+  return {
+    ...resolved,
+    origin: origin as Ref,
+    name: resolved.name ?? resolvedRef.name,
   }
 }
