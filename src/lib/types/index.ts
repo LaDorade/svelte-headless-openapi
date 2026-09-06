@@ -1,5 +1,4 @@
-
-export interface UnresolvedSchema {
+export interface Schema {
     description?: string;
     type?: string;
     format?: string;
@@ -9,10 +8,10 @@ export interface UnresolvedSchema {
     enum?: string[];
 
     required?: string[];
-    properties?: Record<string, UnresolvedSchema>;
+    properties?: Record<string, Schema>;
     additionalProperties?: boolean; // TODO: support OAS Extension
 
-    items?: UnresolvedSchema,
+    items?: Schema,
 
     minimum?: number;
     maximum?: number;
@@ -22,8 +21,8 @@ export interface UnresolvedSchema {
     $ref?: string;
 }
 
-export type ResolvedSchema = UnresolvedSchema & {$ref?: never}
-export type Schema = UnresolvedSchema;
+export type ResolvedSchema = Omit<Schema, '$ref'>;
+export type UnresolvedSchema = Schema & Required<{ $ref: string }>;
 
 export const allowedOpenAPITypes = [
   'string', 'number', 'integer',

@@ -2,9 +2,10 @@
   import { getOperationContext } from '$lib/contexts/OperationContext.svelte.js';
   import { setMediaTypeContext } from '$lib/contexts/mediaTypeContext.svelte.js';
   import { getSpecContext } from '$lib/contexts/SpecContext.svelte.js';
+  import { resolveExamples } from '$lib/resolution/resolveExamples.js';
 
   import type { Snippet } from 'svelte';
-  import type { ExampleObject, ParameterObject, ReferenceObject } from '$lib/types/oas.js';
+  import type { ParameterObject } from '$lib/types/oas.js';
   import type { ExampleResolution, ResolvedSchema, SchemaResolution, UnresolvedSchema } from '$lib/types/index.js';
 
 
@@ -35,11 +36,8 @@
 
   let schemaResolution = $derived(specContext.evaluateNode<ResolvedSchema, UnresolvedSchema>(schema));
 
-  let exampleResolutions: ExampleResolution[] = $derived(Object.entries(examples ?? {})
-    .map(([exampleName, example]) => ({
-      ...specContext.evaluateNode<ExampleObject, ReferenceObject>(example),
-      exampleName,
-    })))
+  let exampleResolutions: ExampleResolution[] = $derived(
+    resolveExamples(specContext.registry, examples, specContext.baseUri));
 </script>
 
 

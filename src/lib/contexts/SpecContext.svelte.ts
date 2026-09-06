@@ -1,5 +1,5 @@
 import { createContext } from 'svelte';
-import { evaluateNodeCore, type ConcretTypes, type ReferenceTypes, type ResolutionResult } from '$lib/resolution/resolveObject.js';
+import { evaluateNodeCore, type ConcreteTypes, type ReferenceTypes, type ResolutionResult } from '$lib/resolution/resolveObject.js';
 import { Registry } from '$lib/resolution/Registry.js';
 
 import type { OperationObject, PathItemObject, ReferenceObject } from '$lib/types/oas.js';
@@ -45,18 +45,15 @@ export class SpecContext {
     return finalOps;
   }
 
-  evaluateNode(node: null | undefined, settings?: any): null;
-  evaluateNode<Concrete extends ConcretTypes, Ref extends ReferenceTypes = ReferenceTypes>(
+  evaluateNode(node: null | undefined): null;
+  evaluateNode<Concrete extends ConcreteTypes, Ref extends ReferenceTypes = ReferenceTypes>(
     node: Concrete | Ref,
-    settings?: any
   ): ResolutionResult<Concrete, Ref>;
-  evaluateNode<Concrete extends ConcretTypes, Ref extends ReferenceTypes = ReferenceTypes>(
+  evaluateNode<Concrete extends ConcreteTypes, Ref extends ReferenceTypes = ReferenceTypes>(
     node: Concrete | Ref | undefined | null,
-    settings?: any
   ): ResolutionResult<Concrete, Ref> | null;
-  evaluateNode<Concrete extends ConcretTypes, Ref extends ReferenceTypes = ReferenceTypes>(
+  evaluateNode<Concrete extends ConcreteTypes, Ref extends ReferenceTypes = ReferenceTypes>(
     node: Concrete | Ref | null | undefined,
-    settings?: any,
   ): ResolutionResult<Concrete, Ref> | null {
     if (!node) {
       return null;
